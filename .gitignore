@@ -40,3 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .gtfs-cache/
+
+# Claude Code / agent config (local only)
+.claude/
+CLAUDE.md
+AGENTS.md
