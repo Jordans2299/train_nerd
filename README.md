@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Railview — the Amtrak network, live and beautiful
 
-## Getting Started
+An interactive map of the entire Amtrak network with live train positions, real
+schedule search, and curated scenic routes. Built because Amtrak's own maps are
+static images and their interactive one is… not great.
 
-First, run the development server:
+![Next.js](https://img.shields.io/badge/Next.js-16-black) ![MapLibre](https://img.shields.io/badge/MapLibre_GL-5-blue)
+
+## Features
+
+- **Interactive dark map** — every named train route drawn with its own glowing
+  color on a free Carto dark basemap (MapLibre GL, no API keys, no usage bills).
+  Click a route to highlight it and see its full station list; click a station
+  to set it as your origin/destination.
+- **Live trains** — amber dots show every active Amtrak train, updated every
+  minute from the community [Amtraker](https://amtraker.com) API. Click one for
+  route, next stop, punctuality, and speed.
+- **Trip search** — type origin + destination + date and get direct **and
+  one-transfer** itineraries computed from Amtrak's official GTFS schedule,
+  with times shown in each station's local timezone and a "Book on Amtrak"
+  handoff link.
+- **Curated collections** — Cross-Country Classics, Pacific Northwest,
+  Northeast Corridor, California & the West, and Scenic East & South.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Refreshing the schedule data
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Route geometry, stations, and schedules are generated from Amtrak's official
+GTFS feed into `public/data/` and `src/data/`. Amtrak updates the feed
+regularly; regenerate any time with:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+node scripts/build-data.mjs
+```
 
-## Learn More
+(Downloads `https://content.amtrak.com/content/gtfs/GTFS.zip` into
+`.gtfs-cache/`, filters to train routes — Thruway buses are excluded —
+simplifies the 17 MB of shape geometry to ~500 KB, and rebuilds the schedule
+database.)
 
-To learn more about Next.js, take a look at the following resources:
+## How the schedule math works
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Amtrak GTFS `stop_times` use a continuous clock in **America/New_York** (a
+train can depart at `67:57`, i.e. 7:57 PM ET on day 3 of its run). The search
+engine (`src/lib/search.ts`) converts service date + ET minutes to epoch
+timestamps, then formats them in each station's own timezone from `stops.txt`.
+Transfer itineraries allow 25 min – 10 h layovers and drop options dominated by
+a direct train.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Notes & known limitations
 
-## Deploy on Vercel
+- **Booking deep link**: Amtrak has no documented URL API for pre-filling the
+  fare finder. The "Book on Amtrak" button uses the common `wdf_*` parameter
+  format (`src/lib/client.ts` → `bookingUrl`); if Amtrak changes their site the
+  link still lands on amtrak.com and the station codes are shown in the UI.
+- Thruway bus connections aren't included in search (trains only, v1).
+- Live positions come from an unofficial community API and can lag or drop out;
+  the map degrades gracefully when it does.
+- This is an unofficial fan project, not affiliated with Amtrak.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Stack
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 (App Router) · TypeScript · Tailwind 4 · MapLibre GL 5 ·
+Carto dark-matter basemap · Amtrak GTFS · Amtraker v3 live API
